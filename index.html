@@ -68,7 +68,7 @@ details>summary{cursor:pointer}
 <header><div class="w">
 <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 6l14 11h18L55 6l3 28c0 15-12 25-26 25S6 49 6 34z" fill="#262a30" stroke="#fff" stroke-opacity=".5"/><path d="M32 22c3 8 4 12 11 17 7 6 1 18-11 18S14 45 21 39c7-5 8-9 11-17z" fill="#fff"/><circle cx="20" cy="31" r="4" fill="#c9d64b"/><circle cx="44" cy="31" r="4" fill="#c9d64b"/><path d="M20 28v6M44 28v6" stroke="#14171a" stroke-width="2"/><path d="M28 42h8l-4 4z" fill="#e8829a"/></svg>
 <div class="id"><h1>Saúde do Jorge</h1><p id="sub">Carregando…</p></div>
-<div class="seg" role="group" aria-label="Modo de visão"><button id="mT">Tutores</button><button id="mV">Veterinária</button><button id="mI">Exames de imagem</button></div>
+<div class="seg" role="group" aria-label="Modo de visão"><button id="mL">Exames laboratoriais</button><button id="mI">Exames de imagem</button></div>
 </div></header>
 <nav><div class="w" role="tablist" id="tabs"></div></nav>
 <main class="w" id="main"><p class="mut">Carregando os exames…</p></main>
@@ -82,8 +82,8 @@ function loadData(ok){
  fetch('dados-novos.json?v='+Date.now()).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(X){ok(merge(X))}).catch(function(){ok(EMBED)})}
 (function(){
 var SYS={'Rins':'Mostram como os rins estão filtrando o sangue e concentrando a urina.','Urina':'Sinais na urina, como sangue e proteína.','Anemia (células vermelhas)':'Células que levam oxigênio. Valores baixos sugerem anemia.','Defesa (células brancas)':'Células de defesa do organismo.','Coagulação':'Plaquetas, que ajudam a estancar sangramentos.','Fígado':'Enzimas ligadas ao fígado e às vias biliares.','Equilíbrio do sangue':'Sais minerais e acidez do sangue.','Proteínas e metabolismo':'Proteínas, açúcar e gorduras no sangue.','Outros testes':'Testes de vírus e genética.'};
-var ORDER=Object.keys(SYS), STALE=180, FRAGIL={po2:1,so2:1,po2_t:1}, D, P={}, EX={}, S={mode:'tutor',tab:'hoje',sys:'',st:'',per:0,lab:'',q:'',iris:false};
-try{var m=localStorage.getItem('jorge-mode');if(m)S.mode=m}catch(e){}
+var ORDER=Object.keys(SYS), STALE=180, FRAGIL={po2:1,so2:1,po2_t:1}, D, P={}, EX={}, S={mode:'lab',tab:'hoje',sys:'',st:'',per:0,lab:'',q:'',iris:false};
+try{var m=localStorage.getItem('jorge-mode');if(m)S.mode=m==='img'?'img':'lab'}catch(e){}
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function num(s){if(s===''||s==null)return null;var n=Number(String(s).trim().replace(',','.'));return isFinite(n)?n:null}
@@ -134,7 +134,7 @@ function recent(p){return days(p.last.date,D.ref)<=STALE}
 function inPer(x){return(!S.per||days(x.date,D.ref)<=S.per)&&(!S.lab||x.e.lab===S.lab)}
 /* ---------- gráfico ---------- */
 function chart(p,pts,W,H){
- var L=44,R=14,T=12,B=24,ys=pts.map(function(x){return x.n});var r=p.ref,iris=S.iris&&p.id==='fosf'&&S.mode==='vet';
+ var L=44,R=14,T=12,B=24,ys=pts.map(function(x){return x.n});var r=p.ref,iris=S.iris&&p.id==='fosf'&&S.mode==='lab';
  var mn=Math.min.apply(null,ys.concat(r?[r.lo]:[],iris?[2.7]:[])),mx=Math.max.apply(null,ys.concat(r?[r.hi]:[]));
  var pad=(mx-mn)*.1||Math.abs(mx)*.1||1;var y0=mn-pad,y1=mx+pad;if(mn>=0&&y0<0)y0=0;
  var t0=+dt(pts[0].date),t1=+dt(pts[pts.length-1].date);if(t0===t1){t0-=864e5*15;t1+=864e5*15}
@@ -157,11 +157,11 @@ function visual(p,W,H){var pts=p.r.filter(inPer);if(!pts.length)return'<p class=
 /* ---------- telas ---------- */
 function itemBtn(p){var x=p.last;return'<button class="item" data-p="'+p.id+'"><b>'+esc(p.nome)+'</b>'+pill(p,x,x.t+(p.unidade&&p.numeric?' '+p.unidade:''))+'<span class="small mut">Referência: '+esc(refTxt(p))+'. '+br(x.date)+(recent(p)?'':' (antigo)')+'. '+esc(trend(p))+'</span></button>'}
 function hoje(){
- var ps=D.params, rec=ps.filter(recent), judged=rec.filter(function(p){return p.last.st!=='na'&&(S.mode==='vet'||!FRAGIL[p.id])}), bad=judged.filter(function(p){return out(p.last.st)});
+ var ps=D.params, rec=ps.filter(recent), judged=rec.filter(function(p){return p.last.st!=='na'&&!FRAGIL[p.id]}), bad=judged.filter(function(p){return out(p.last.st)});
  var pend=D.exames.filter(function(e){return e.status==='revisar'});
  var h=pend.length?'<div class="note">'+pend.length+' exame(s) marcado(s) para conferir: '+pend.map(function(e){return br(e.date)}).join(', ')+'. Confira com o PDF.</div>':'';
  h+='<div class="stats"><div class="card stat"><span class="mut">Último exame</span><strong>'+br(D.ref).slice(0,5)+'</strong><span class="small mut">'+br(D.ref).slice(6)+'</span></div><div class="card stat"><span class="mut">Fora da referência</span><strong style="color:var(--bad)">'+bad.length+'</strong><span class="small mut">de '+judged.length+' itens medidos nos últimos 6 meses</span></div><div class="card stat"><span class="mut">Dentro da referência</span><strong style="color:var(--ok)">'+(judged.length-bad.length)+'</strong><span class="small mut">no último valor de cada item</span></div></div>';
- if(S.mode==='tutor'){
+ {
   h+='<h2>Como o Jorge está</h2><div class="grid">';
   var cards=ORDER.map(function(s){var all=ps.filter(function(p){return p.sistema===s});if(!all.length)return null;
    var key=all.filter(function(p){return p.principal&&recent(p)});var r=all.filter(recent);
@@ -170,18 +170,12 @@ function hoje(){
    var show=key.concat(ob.slice(0,3));if(!show.length)show=(r.length?r:all).slice(0,3);
    return{rank:rank,h:'<section class="card"><div class="row"><h3>'+esc(s.split(' (')[0])+'</h3>'+tag+'</div><p class="small mut">'+SYS[s]+'</p>'+show.map(itemBtn).join('')+'</section>'}}).filter(Boolean);
   cards.sort(function(a,b){return a.rank-b.rank});h+=cards.map(function(c){return c.h}).join('')+'</div><div class="info">Estar fora da referência não é um diagnóstico. A interpretação é da veterinária.</div>';
- }else{
-  h+='<h2>Último valor fora da referência</h2>'+filters(true);
-  var list=D.params.filter(function(p){return out(p.last.st)&&match(p)&&(S.per?days(p.last.date,D.ref)<=S.per:recent(p))});
-  list.sort(function(a,b){return ORDER.indexOf(a.sistema)-ORDER.indexOf(b.sistema)||b.principal-a.principal});
-  h+='<div class="tw"><table><thead><tr><th>PARÂMETRO</th><th>ÚLTIMO</th><th>REFERÊNCIA</th><th>× LIMITE</th><th>ANTERIOR</th><th>DATA / LAB</th><th>REF. DO LAB</th></tr></thead><tbody>'+list.map(function(p){var x=p.last,k='';if(p.numeric&&p.ref){var lim=x.st==='high'?p.ref.hi:p.ref.lo;if(lim>0&&x.n>0)k=fmt(Math.round(x.n/lim*100)/100)+'×'}
-   return'<tr class="click" data-p="'+p.id+'"><td><b>'+esc(p.nome)+'</b></td><td>'+pill(p,x)+' '+esc(p.unidade)+'</td><td>'+esc(refTxt(p))+'</td><td>'+k+'</td><td>'+(p.prev?esc(p.prev.t)+' <span class="mut">('+br(p.prev.date)+')</span>':'—')+'</td><td>'+br(x.date)+' · '+esc(x.e.lab)+'</td><td>'+(x.own?lbl(p,x.own):'não informada')+'</td></tr>'}).join('')+'</tbody></table></div>'+(list.length?'':'<p class="mut">Nenhum item com estes filtros.</p>')+'<p class="small mut">Sem filtro de período, entram apenas valores dos 6 meses anteriores ao último exame.</p>';
  }
  return h}
 function match(p){return(!S.sys||p.sistema===S.sys)&&(!S.q||(p.nome+' '+p.grupo).toLowerCase().indexOf(S.q.toLowerCase())>=0)&&(!S.st||(S.st==='out'?out(p.last.st):S.st==='ever'?p.r.some(function(x){return out(x.st)}):p.last.st==='ok'))}
 function opt(v,l,c){return'<option value="'+esc(v)+'"'+(String(c)===String(v)?' selected':'')+'>'+esc(l)+'</option>'}
 function filters(noSt){
- var v=S.mode==='vet';var h='<div class="filters"><select id="fsys" aria-label="Sistema">'+opt('','Todos os sistemas',S.sys)+ORDER.map(function(s){return opt(s,s,S.sys)}).join('')+'</select>';
+ var v=S.mode==='lab';var h='<div class="filters"><select id="fsys" aria-label="Sistema">'+opt('','Todos os sistemas',S.sys)+ORDER.map(function(s){return opt(s,s,S.sys)}).join('')+'</select>';
  h+='<select id="fper" aria-label="Período">'+[[0,'Todo o período'],[90,'Últimos 3 meses'],[180,'Últimos 6 meses'],[365,'Últimos 12 meses']].map(function(a){return opt(a[0],a[1],S.per)}).join('')+'</select>';
  if(!noSt)h+='<select id="fst" aria-label="Situação">'+opt('','Qualquer situação',S.st)+opt('out','Fora no último valor',S.st)+opt('ever','Já esteve fora',S.st)+opt('ok','Dentro no último valor',S.st)+'</select>';
  if(v){var labs=D.exames.map(function(e){return e.lab}).filter(function(x,i,a){return a.indexOf(x)===i});h+='<select id="flab" aria-label="Laboratório">'+opt('','Todos os laboratórios',S.lab)+labs.map(function(l){return opt(l,l,S.lab)}).join('')+'</select>'}
@@ -189,12 +183,12 @@ function filters(noSt){
  if(v)h+='<label class="chk"><input type="checkbox" id="firis"'+(S.iris?' checked':'')+'> Linha de fósforo para doença renal (2,7 a 4,6)</label>';
  return h+'</div>'}
 function evol(){
- var vet=S.mode==='vet';var list=D.params.filter(function(p){return match(p)&&(vet||p.principal||S.q||S.sys)&&p.r.some(inPer)});
+ var list=D.params.filter(function(p){return match(p)&&(p.principal||S.q||S.sys)&&p.r.some(inPer)});
  list.sort(function(a,b){return ORDER.indexOf(a.sistema)-ORDER.indexOf(b.sistema)||b.principal-a.principal});
- return'<h2>Evolução ao longo do tempo</h2>'+filters()+(vet?'':'<p class="small mut">Mostrando os principais itens. Escolha um sistema ou busque para ver mais.</p>')+'<p class="small mut">Faixa verde: referência. Círculo: dentro. Triângulo: acima ou abaixo.</p><div class="grid">'+list.map(function(p){return'<section class="card chartcard" data-p="'+p.id+'" tabindex="0"><div class="row"><h3>'+esc(p.nome)+'</h3>'+pill(p,p.last)+'</div><div class="small mut">'+esc(p.unidade?p.unidade+' · ':'')+'ref. '+esc(refTxt(p))+'</div>'+visual(p,360,170)+'</section>'}).join('')+'</div>'+(list.length?'':'<p class="mut">Nenhum parâmetro com estes filtros.</p>')}
+ return'<h2>Evolução ao longo do tempo</h2>'+filters()+'<p class="small mut">Mostrando os principais itens. Escolha um sistema ou busque para ver mais.</p>'+'<p class="small mut">Faixa verde: referência. Círculo: dentro. Triângulo: acima ou abaixo.</p><div class="grid">'+list.map(function(p){return'<section class="card chartcard" data-p="'+p.id+'" tabindex="0"><div class="row"><h3>'+esc(p.nome)+'</h3>'+pill(p,p.last)+'</div><div class="small mut">'+esc(p.unidade?p.unidade+' · ':'')+'ref. '+esc(refTxt(p))+'</div>'+visual(p,360,170)+'</section>'}).join('')+'</div>'+(list.length?'':'<p class="mut">Nenhum parâmetro com estes filtros.</p>')}
 function table(){
  var ex=D.exames.filter(function(e){return inPer({date:e.date,e:e})}).slice().reverse();
- var list=D.params.filter(function(p){return match(p)&&(S.mode==='vet'||p.principal||S.sys||S.q)});
+ var list=D.params.filter(function(p){return match(p)&&(p.principal||S.sys||S.q)});
  list.sort(function(a,b){return ORDER.indexOf(a.sistema)-ORDER.indexOf(b.sistema)||b.principal-a.principal});
  ex=ex.filter(function(e){return list.some(function(p){return p.r.some(function(x){return x.e===e})})});
  var cur='',body=list.map(function(p){var g='';if(p.sistema!==cur){cur=p.sistema;g='<tr class="g"><td>'+esc(cur)+'</td><td colspan="'+(ex.length+1)+'"></td></tr>'}
@@ -410,15 +404,14 @@ document.addEventListener('change',function(ev){var i=ev.target.id;if(i==='fia'|
 
 var TABS=[['hoje','Hoje',hoje],['evolucao','Evolução',evol],['tabela','Tabela',table],['exames','Exames',exams]];
 function render(){
- $('mT').setAttribute('aria-pressed',S.mode==='tutor');$('mV').setAttribute('aria-pressed',S.mode==='vet');$('mI').setAttribute('aria-pressed',S.mode==='img');document.querySelector('nav').hidden=S.mode==='img';
+ $('mL').setAttribute('aria-pressed',S.mode==='lab');$('mI').setAttribute('aria-pressed',S.mode==='img');document.querySelector('nav').hidden=S.mode==='img';
  $('tabs').innerHTML=TABS.map(function(t){return'<button role="tab" aria-selected="'+(S.tab===t[0])+'" data-tab="'+t[0]+'">'+t[1]+'</button>'}).join('');
  var a=document.activeElement,id=a&&a.id,pos=a&&a.selectionStart;
  $('main').innerHTML=S.mode==='img'?imagem():TABS.filter(function(t){return t[0]===S.tab})[0][2]();
  if(id&&$(id)&&$('main').contains($(id))){$(id).focus();if(id==='fq')$(id).setSelectionRange(pos,pos)}}
 function openP(id){var p=P[id];var h='<div class="row"><h2 style="margin:0">'+esc(p.nome)+'</h2><button class="btn" data-close autofocus>Fechar</button></div><p class="mut small">'+esc(p.sistema)+' · '+esc(p.unidade)+' · referência adotada: '+esc(refTxt(p))+'</p>';
  var per=S.per,lab=S.lab;S.per=0;S.lab='';var W=Math.max(320,Math.min(720,innerWidth-56));h+=visual(p,W,W<500?240:300);S.per=per;S.lab=lab;
- h+='<div class="tw" style="margin-top:12px"><table><thead><tr><th>DATA</th><th>VALOR</th><th>SITUAÇÃO</th>'+(S.mode==='vet'?'<th>REF. DO LAB</th><th>LABORATÓRIO</th>':'')+'<th>OBSERVAÇÃO</th></tr></thead><tbody>'+p.r.slice().reverse().map(function(x){return'<tr><td>'+br(x.date)+'</td><td>'+esc(x.t)+'</td><td>'+pill(p,x,lbl(p,x.st))+'</td>'+(S.mode==='vet'?'<td>'+(x.lo!=null?fmt(x.lo)+' a '+fmt(x.hi)+(x.own!==x.st?' ('+lbl(p,x.own)+')':''):'—')+'</td><td>'+esc(x.e.lab)+'</td>':'')+'<td style="white-space:normal;min-width:180px">'+esc(x.obs||x.e.note)+'</td></tr>'}).join('')+'</tbody></table></div>';
- if(p.refs.length>1&&S.mode==='vet')h+='<div class="info">Faixas encontradas nos laudos: '+p.refs.map(function(r){return fmt(r.lo)+' a '+fmt(r.hi)+' ('+r.n+'×)'}).join('; ')+'.</div>';
+ h+='<div class="tw" style="margin-top:12px"><table><thead><tr><th>DATA</th><th>VALOR</th><th>SITUAÇÃO</th>'+''+'<th>OBSERVAÇÃO</th></tr></thead><tbody>'+p.r.slice().reverse().map(function(x){return'<tr><td>'+br(x.date)+'</td><td>'+esc(x.t)+'</td><td>'+pill(p,x,lbl(p,x.st))+'</td>'+''+'<td style="white-space:normal;min-width:180px">'+esc(x.obs||x.e.note)+'</td></tr>'}).join('')+'</tbody></table></div>';
  if(id==='fosf')h+='<div class="info">Alguns laudos citam 2,7 a 4,6 mg/dL como alvo para gatos com doença renal crônica. Confirme com a veterinária se vale para o Jorge.</div>';
  if(id==='po2'||id==='so2'||id==='po2_t')h+='<div class="info">As amostras são venosas e algumas referências impressas parecem ser de sangue arterial. Interprete com cautela.</div>';
  show(h)}
@@ -427,7 +420,7 @@ function openE(k){var e=EX[k],rows=[];D.params.forEach(function(p){p.r.forEach(f
 function show(h){$('tip').hidden=true;$('dl').innerHTML=h;var d=$('dlg');if(!d.open)d.showModal();d.scrollTop=0}
 document.addEventListener('click',function(ev){var t=ev.target,el;
  if(t.closest('[data-close]')||t===$('dlg')){$('dlg').close();$('tip').hidden=true;return}
- if(t.id==='mT'||t.id==='mV'||t.id==='mI'){S.mode=t.id==='mT'?'tutor':t.id==='mV'?'vet':'img';if(S.mode!=='vet'){S.lab='';S.iris=false}window.scrollTo(0,0);try{localStorage.setItem('jorge-mode',S.mode)}catch(e){}if(D)render();return}
+ if(t.id==='mL'||t.id==='mI'){S.mode=t.id==='mL'?'lab':'img';window.scrollTo(0,0);try{localStorage.setItem('jorge-mode',S.mode)}catch(e){}if(D)render();return}
  if((el=t.closest('[data-tab]'))){S.tab=el.getAttribute('data-tab');if(D)render();window.scrollTo(0,0);return}
  if((el=t.closest('[data-ex]'))){openE(el.getAttribute('data-ex'));return}
  if(t.getAttribute&&t.getAttribute('data-tip')&&t.tagName==='circle')return;
