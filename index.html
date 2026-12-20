@@ -63,6 +63,12 @@ dialog::backdrop{background:#000a}.dl{padding:16px}
 .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;margin-bottom:4px}.lg i{display:inline-block;width:10px;height:10px;margin-right:5px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px}.legend .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
 details>summary{cursor:pointer}
+/* Estado atual: título de seção (agrupamento, não clicável) x itens clicáveis */
+.stats{margin-bottom:14px}
+.sec{margin:-14px -14px 2px;padding:12px 14px;background:var(--nabg);border-bottom:1px solid var(--line);border-radius:12px 12px 0 0}
+.sec h3{font:800 20px/1.15 var(--fd);letter-spacing:.01em}.sec p{margin:3px 0 0}
+.sec+.item{border-top:0}
+.item b::after{content:" ›";color:var(--mut)}.item:hover b{text-decoration:underline}.item:hover{background:var(--nabg)}
 
 </style>
 <header><div class="w">
@@ -162,13 +168,13 @@ function hoje(){
  var h=pend.length?'<div class="note">'+pend.length+' exame(s) marcado(s) para conferir: '+pend.map(function(e){return br(e.date)}).join(', ')+'. Confira com o PDF.</div>':'';
  h+='<div class="stats"><div class="card stat"><span class="mut">Último exame</span><strong>'+br(D.ref).slice(0,5)+'</strong><span class="small mut">'+br(D.ref).slice(6)+'</span></div><div class="card stat"><span class="mut">Fora da referência</span><strong style="color:var(--bad)">'+bad.length+'</strong><span class="small mut">de '+judged.length+' itens medidos nos últimos 6 meses</span></div><div class="card stat"><span class="mut">Dentro da referência</span><strong style="color:var(--ok)">'+(judged.length-bad.length)+'</strong><span class="small mut">no último valor de cada item</span></div></div>';
  {
-  h+='<h2>Como o Jorge está</h2><div class="grid">';
+  h+='<div class="grid">';
   var cards=ORDER.map(function(s){var all=ps.filter(function(p){return p.sistema===s});if(!all.length)return null;
    var key=all.filter(function(p){return p.principal&&recent(p)});var r=all.filter(recent);
    var kb=key.filter(function(p){return out(p.last.st)}),ob=r.filter(function(p){return out(p.last.st)&&!p.principal&&!FRAGIL[p.id]});
    var rank,tag;if(!r.length){rank=3;tag='<span class="pill na">sem exame recente</span>'}else if(kb.length){rank=0;tag='<span class="pill bad">! atenção</span>'}else if(ob.length){rank=1;tag='<span class="pill warn">'+ob.length+' detalhe(s) fora</span>'}else if(r.some(function(p){return p.last.st==='ok'})){rank=2;tag='<span class="pill ok">✓ dentro</span>'}else{rank=3;tag='<span class="pill na">informativo</span>'}
    var show=key.concat(ob.slice(0,3));if(!show.length)show=(r.length?r:all).slice(0,3);
-   return{rank:rank,h:'<section class="card"><div class="row"><h3>'+esc(s.split(' (')[0])+'</h3>'+tag+'</div><p class="small mut">'+SYS[s]+'</p>'+show.map(itemBtn).join('')+'</section>'}}).filter(Boolean);
+   return{rank:rank,h:'<section class="card"><div class="sec"><div class="row"><h3>'+esc(s.split(' (')[0])+'</h3>'+tag+'</div><p class="small mut">'+SYS[s]+'</p></div>'+show.map(itemBtn).join('')+'</section>'}}).filter(Boolean);
   cards.sort(function(a,b){return a.rank-b.rank});h+=cards.map(function(c){return c.h}).join('')+'</div><div class="info">Estar fora da referência não é um diagnóstico. A interpretação é da veterinária.</div>';
  }
  return h}
@@ -402,7 +408,7 @@ function imagem(){
  return h}
 document.addEventListener('change',function(ev){var i=ev.target.id;if(i==='fia'||i==='fib'){S[i==='fia'?'ia':'ib']=+ev.target.value;render()}});
 
-var TABS=[['hoje','Hoje',hoje],['evolucao','Evolução',evol],['tabela','Tabela',table],['exames','Exames',exams]];
+var TABS=[['hoje','Estado atual',hoje],['evolucao','Evolução',evol],['tabela','Comparativo',table],['exames','Exames',exams]];
 function render(){
  $('mL').setAttribute('aria-pressed',S.mode==='lab');$('mI').setAttribute('aria-pressed',S.mode==='img');document.querySelector('nav').hidden=S.mode==='img';
  $('tabs').innerHTML=TABS.map(function(t){return'<button role="tab" aria-selected="'+(S.tab===t[0])+'" data-tab="'+t[0]+'">'+t[1]+'</button>'}).join('');
